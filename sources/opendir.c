@@ -37,6 +37,13 @@ DIR *opendir(const char *uname)
     char *p;
     char *name;
 
+    /* room is needed for the name, a trailing '\', "*.*" and the NUL */
+    if (uname == NULL || strlen(uname) + 5 > sizeof(namebuf))
+    {
+        __set_errno(EINVAL);
+        return NULL;
+    }
+
     strcpy(namebuf, uname);
     name = namebuf;
 
@@ -94,7 +101,16 @@ DIR *opendir(const char *uname)
         dirpath[1] = ':';
         dirpath[2] = 0;
         if (*name != '\\')
-            (void)Dgetpath(dirpath + 2, 0);
+        {
+            /* Dgetcwd() knows the size of the buffer; plain TOS only has Dgetpath() */
+            r = Dgetcwd(dirpath + 2, 0, sizeof(dirpath) - 2);
+
+            if (r == -ENOSYS)
+                r = Dgetpath(dirpath + 2, 0);
+
+            if (r < 0)
+                dirpath[2] = 0;
+        }
     }
     d->dirname = malloc(strlen(dirpath) + strlen(name) + 1);
     if (d->dirname)
