@@ -595,8 +595,8 @@ doscan(int (*getchar_func)(void*), int (*ungetchar_func)(int, void*), void* stre
                             if (*f == '\0') {
                                 error = TRUE;
                             } else {
+                                /* f stays on ']', the loop moves on to the next format character */
                                 format[formatsize] = '\0';
-                                ++f;
 
                                 if (keepch != '\0') {
                                     ch     = keepch;
