@@ -32,18 +32,19 @@
 char*
 fgets(char* s, int n, FILE* stream)
 {
-	if (ferror(stream)) {
+	if (n <= 0 || ferror(stream)) {
 		s = NULL;
 	} else {
 		register char* p = s;
 		register int   c = 0;
+		int last_char = '\0';	/* local: must not survive calls or be shared by streams */
 
 		while (--n > 0 && (c = fgetc(stream)) != EOF) {
 			if (stream->__mode.__binary) {
-				static int last_char = '\0';
-
-				if (c == '\n' && last_char == '\r') {
+				if (c == '\n' && last_char == '\r' && p > s) {
+					/* replace CR LF by LF; the slot of the CR is free again */
 					--p;
+					++n;
 				}
 
 				last_char = c;
