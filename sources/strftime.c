@@ -35,12 +35,11 @@ static int get_week(const struct tm *tp, int start_monday)
 
 size_t strftime(char *s, size_t smax, const char *fmt, const struct tm *tp)
 {
-	char *ptr = s;
-	size_t count = 0;
+	size_t count = 0;	/* number of characters produced, even if they did not fit */
 
 	tzset();
 
-	do
+	while (*fmt != '\0')
 	{
 		if (*fmt == '%')
 		{
@@ -212,33 +211,38 @@ size_t strftime(char *s, size_t smax, const char *fmt, const struct tm *tp)
 					len = addlen;
 				}
 
-				if (count + len > smax)
+				if (count < smax)
 				{
-					len = smax - count;
+					strncpy(s + count, addstr, (len < smax - count) ? len : smax - count);
 				}
 
-				strncpy(ptr, addstr, len);
-
-				ptr += len;
 				count += len;
 			}
 
-			++fmt;
+			if (*fmt != '\0')
+			{
+				/* don't skip the terminating NUL of a format ending with '%' */
+				++fmt;
+			}
 		} else
 		{
-			if (count <= smax)
+			if (count < smax)
 			{
-				*ptr++ = *fmt;
+				s[count] = *fmt;
 			}
 
+			++count;
 			++fmt;
 		}
-	} while (fmt[-1] != '\0');
-
-	if (count > smax)
-	{
-		count = 0;
 	}
+
+	if (count >= smax)
+	{
+		/* result including the terminating NUL does not fit */
+		return 0;
+	}
+
+	s[count] = '\0';
 
 	return count;
 }
