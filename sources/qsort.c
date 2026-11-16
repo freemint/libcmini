@@ -91,7 +91,8 @@ void qsort(void *base, size_t nel, size_t width, int (*compar)(const void *, con
 	}
 	pivot_buffer = malloc(width);
 
-	if (nel > MAX_THRESH)
+	/* without a pivot buffer (out of memory) only the insertion sort below is used */
+	if (nel > MAX_THRESH && pivot_buffer != NULL)
 	{
 		char *lo = base_ptr;
 		char *hi = &lo[width * (nel - 1)];
@@ -194,7 +195,8 @@ void qsort(void *base, size_t nel, size_t width, int (*compar)(const void *, con
 	{
 		char *const end_ptr = &base_ptr[width * (nel - 1)];
 		char *tmp_ptr = base_ptr;
-		char *thresh = min(end_ptr, base_ptr + max_thresh);
+		/* without the quicksort pass the smallest element may be anywhere */
+		char *thresh = (pivot_buffer != NULL) ? min(end_ptr, base_ptr + max_thresh) : end_ptr;
 		char *run_ptr;
 
 		/* Find smallest element in first threshold and place it at the
