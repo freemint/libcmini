@@ -38,8 +38,8 @@ doscan(int (*getchar_func)(void*), int (*ungetchar_func)(int, void*), void* stre
     int  do_long_double = FALSE;
     int  num            = 0;
     int  num_chars      = 0;
-    char ch             = '\0';
-    char keepch         = '\0';
+    int  ch             = '\0';  /* int, not char: (char)0xff must not be mistaken for EOF */
+    int  keepch         = '\0';
     int  error          = FALSE;
 
     register const char* f;
@@ -76,7 +76,7 @@ doscan(int (*getchar_func)(void*), int (*ungetchar_func)(int, void*), void* stre
                 ++num_chars;
             }
 
-            if (ch == EOF || ch != *f) {
+            if (ch == EOF || ch != (unsigned char)*f) {
                 error = TRUE;
             }
         } else {
@@ -93,7 +93,7 @@ doscan(int (*getchar_func)(void*), int (*ungetchar_func)(int, void*), void* stre
                     ++num_chars;
                 }
 
-                if (ch == EOF || ch != *f) {
+                if (ch == EOF || ch != (unsigned char)*f) {
                     error = TRUE;
                 }
             } else if (*f != '\0') {
@@ -184,7 +184,6 @@ doscan(int (*getchar_func)(void*), int (*ungetchar_func)(int, void*), void* stre
                         {
                             char buf[SCANF_BUFFER_SIZE];
                             int  bufsize;
-                            int  negative    = FALSE;
                             int  is_unsigned = FALSE;
                             int  base;
 
@@ -232,9 +231,7 @@ doscan(int (*getchar_func)(void*), int (*ungetchar_func)(int, void*), void* stre
                             buf[0]  = '\0';
                             bufsize = 0;
 
-                            if (ch == '-') {
-                                negative = TRUE;
-
+                            if (ch == '-' || ch == '+') {
                                 if (bufsize < SCANF_BUFFER_SIZE - 1) {
                                     buf[bufsize++] = ch;
                                 }
@@ -247,10 +244,12 @@ doscan(int (*getchar_func)(void*), int (*ungetchar_func)(int, void*), void* stre
                                 }
                             }
 
-                            if (maxlen == 0 || (negative && is_unsigned)) {
+                            /* like strtoul(), unsigned conversions accept a minus sign */
+                            if (maxlen == 0) {
                                 error = TRUE;
                             } else {
                                 int any_digit = FALSE;
+                                int zero_seen = FALSE;  /* a skipped leading '0' counts as a digit */
                                 int pos       = 0;
 
                                 while (bufsize < SCANF_BUFFER_SIZE - 1 && maxlen != 0) {
@@ -260,7 +259,9 @@ doscan(int (*getchar_func)(void*), int (*ungetchar_func)(int, void*), void* stre
                                         if (base == 0) {
                                             base = 010;
                                         }
-                                    } else if (!any_digit && (base == 010 || base == 0x10) && pos == 1 && (ch | 0x20 /* tolower */) == 'x') {
+
+                                        zero_seen = TRUE;
+                                    } else if (zero_seen && !any_digit && fmt != 'o' && pos == 1 && (ch | 0x20 /* tolower */) == 'x') {
                                         base = 0x10;
                                     } else if (base == 0x10 && !ISXDIGIT(ch)) {
                                         break;
@@ -279,7 +280,7 @@ doscan(int (*getchar_func)(void*), int (*ungetchar_func)(int, void*), void* stre
                                     ++pos;
                                 }
 
-                                if (any_digit) {
+                                if (any_digit || zero_seen) {
                                     buf[bufsize] = '\0';
                                 } else {
                                     error = TRUE;
@@ -422,6 +423,12 @@ doscan(int (*getchar_func)(void*), int (*ungetchar_func)(int, void*), void* stre
                                 ++num_chars;
                             }
 
+                            /* %s skips leading white space */
+                            while (ch != EOF && isspace(ch)) {
+                                ch = getchar_func(stream);
+                                ++num_chars;
+                            }
+
                             if (ch != EOF) {
                                 do {
                                     if (dest != NULL) {
@@ -441,6 +448,11 @@ doscan(int (*getchar_func)(void*), int (*ungetchar_func)(int, void*), void* stre
                                 if (dest != NULL) {
                                     *dest = '\0';
                                     ++num;
+                                }
+
+                                if (maxlen != 0 && ch != EOF) {
+                                    /* keep the white space that terminated the string */
+                                    keepch = ch;
                                 }
                             } else {
                                 error = TRUE;
@@ -481,23 +493,27 @@ doscan(int (*getchar_func)(void*), int (*ungetchar_func)(int, void*), void* stre
                                 if (bufsize == 0) {
                                     if (ch == '.') {
                                         decimal = TRUE;
-                                    } else if (ch != '+' && ch != '-' && !ISDIGIT(ch)) {
+                                    } else if (ISDIGIT(ch)) {
+                                        any_digit = TRUE;
+                                    } else if (ch != '+' && ch != '-') {
                                         break;
                                     }
                                 } else if (is_e) {
+                                    /* a sign is only allowed directly behind the 'e' */
                                     if (ch == '+' || ch == '-') {
-                                        if ((buf[bufsize] |= 0x20 /* tolower */) != 'e') {
+                                        if ((buf[bufsize - 1] | 0x20 /* tolower */) != 'e') {
                                             break;
                                         }
                                     } else if (!ISDIGIT(ch)) {
                                         break;
                                     }
-                                } else if ((ch |= 0x20 /* tolower */) == 'e') {
-                                    if (is_e) {
+                                } else if ((ch | 0x20 /* tolower */) == 'e') {
+                                    if (!any_digit) {
+                                        /* no mantissa digits */
                                         break;
-                                    } else {
-                                        is_e = TRUE;
                                     }
+
+                                    is_e = TRUE;
                                 } else if (ISDIGIT(ch)) {
                                     any_digit = TRUE;
                                 } else if (ch == '.') {
@@ -515,7 +531,8 @@ doscan(int (*getchar_func)(void*), int (*ungetchar_func)(int, void*), void* stre
                                 ++num_chars;
                             }
 
-                            if (is_e && (buf[bufsize] == '+' || buf[bufsize] == '-' || (buf[bufsize] | 0x20 /* tolower */) == 'e')) {
+                            if (is_e && (buf[bufsize - 1] == '+' || buf[bufsize - 1] == '-' || (buf[bufsize - 1] | 0x20 /* tolower */) == 'e')) {
+                                /* exponent without digits */
                                 error = TRUE;
                             } else if (any_digit) {
                                 buf[bufsize] = '\0';
