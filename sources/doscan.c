@@ -586,6 +586,7 @@ doscan(int (*getchar_func)(void*), int (*ungetchar_func)(int, void*), void* stre
                             char  format[SCANF_BUFFER_SIZE];
                             int   formatsize;
                             int   reverse = FALSE;
+                            int   matched = 0;
                             char* dest    = suppress ? NULL : va_arg(ap, char*);
 
                             format[0] = '\0';
@@ -640,12 +641,28 @@ doscan(int (*getchar_func)(void*), int (*ungetchar_func)(int, void*), void* stre
                                         *dest++ = ch;
                                     }
 
+                                    ++matched;
+
+                                    if (maxlen > 0) {
+                                        --maxlen;
+                                    }
+
+                                    if (maxlen == 0) {
+                                        /* field width reached, ch has been consumed */
+                                        ch = '\0';
+                                        break;
+                                    }
+
                                     ch = getchar_func(stream);
                                     ++num_chars;
                                 }
 
-                                if (!suppress) {
+                                if (matched == 0) {
+                                    /* matching failure */
+                                    error = TRUE;
+                                } else if (!suppress) {
                                     *dest = '\0';
+                                    ++num;
                                 }
 
                                 if (ch != EOF) {
