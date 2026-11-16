@@ -120,7 +120,7 @@ int doprnt(int (*addchar)(int, void*), void *stream, const char *sfmt, va_list a
         #endif /* ONLY_INTEGER_IO */
 
             long          longval;
-            unsigned long ulongval;
+            unsigned long ulongval = 0;  /* initialized to silence a false maybe-uninitialized warning */
 
         #ifdef STDIO_WITH_LONG_LONG
             long long          longlongval;

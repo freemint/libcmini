@@ -33,5 +33,9 @@ char *itoa(int value, char *buffer, int radix)
 }
 
 #if !(defined(__MSHORT__) || defined(__PUREC__) || defined(__AHCC__))
+#if __GNUC__ >= 8
+/* int and long have the same size here, but are different types */
+#pragma GCC diagnostic ignored "-Wattribute-alias"
+#endif
 char *ltoa(long value, char *buffer, int radix) __attribute__((alias("itoa")));
 #endif
