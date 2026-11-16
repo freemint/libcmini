@@ -84,6 +84,17 @@ __add_to_environ(const char* name, const char* value, const char* combined, int 
             return -1;
         }
 
+        /*
+         * realloc() may have freed last_environ, so install the new array
+         * right away, even if allocating the string fails below.
+         */
+        if (environ != last_environ && size > 0) {
+            memcpy(new_environ, environ, sizeof (char*) * size);
+        }
+
+        new_environ[size] = NULL;
+        last_environ = environ = new_environ;
+
         /* If the whole entry is given add it.  */
         if (combined != NULL) {
             /* We must not add the string to the search tree since it belongs
@@ -91,24 +102,20 @@ __add_to_environ(const char* name, const char* value, const char* combined, int 
             new_environ[size] = (char*)combined;
         } else {
             /* See whether the value is already known.  */
-            new_environ[size] = malloc(namelen + 1 + vallen);
+            char* np = malloc(namelen + 1 + vallen);
 
-            if (__builtin_expect(new_environ[size] == NULL, 0)) {
+            if (__builtin_expect(np == NULL, 0)) {
                 __set_errno(ENOMEM);
                 return -1;
             }
 
-            memcpy(new_environ[size], name, namelen);
-            new_environ[size][namelen] = '=';
-            memcpy(&new_environ[size][namelen + 1], value, vallen);
-        }
-
-        if (environ != last_environ) {
-            memcpy(new_environ, environ, sizeof (char*) * size);
+            memcpy(np, name, namelen);
+            np[namelen] = '=';
+            memcpy(&np[namelen + 1], value, vallen);
+            new_environ[size] = np;
         }
 
         new_environ[size + 1] = NULL;
-        last_environ = environ = new_environ;
     } else if (replace) {
         char *np;
 
@@ -140,6 +147,11 @@ setenv(const char* name, const char* value, int replace)
     if (name == NULL || *name == '\0' || strchr (name, '=') != NULL) {
         __set_errno(EINVAL);
         return -1;
+    }
+
+    if (value == NULL) {
+        /* otherwise the new entry would not be NUL terminated */
+        value = "";
     }
 
     return __add_to_environ(name, value, NULL, replace);
