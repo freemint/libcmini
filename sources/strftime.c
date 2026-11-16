@@ -8,7 +8,7 @@
 
 
 static const char *const wday_name[] = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
-static const char *const mon_name[] = { "January", "February", "March", "April", "May", "June", "July", "August", "Sepember", "October", "November", "December" };
+static const char *const mon_name[] = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
 
 
 static int get_week(const struct tm *tp, int start_monday)
@@ -85,7 +85,7 @@ size_t strftime(char *s, size_t smax, const char *fmt, const struct tm *tp)
 				break;
 
 			case 'c':
-				strftime(addval, sizeof(addval), "%a %b %d %x %Y", tp);
+				strftime(addval, sizeof(addval), "%a %b %d %X %Y", tp);
 				break;
 
 			case 'd':
@@ -135,7 +135,7 @@ size_t strftime(char *s, size_t smax, const char *fmt, const struct tm *tp)
 				break;
 
 			case 'p':
-				if (tp->tm_hour > 0 && tp->tm_hour < 13)
+				if (tp->tm_hour < 12)
 				{
 					addstr = "AM";
 				} else
