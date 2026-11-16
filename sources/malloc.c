@@ -25,6 +25,13 @@ void *malloc(size_t n)
 #if MALLOC_DEBUG
 	nf_debugprintf("malloc %lu -> ", n);
 #endif
+	/* reject sizes that would overflow when adding the management overhead below */
+	if (n > (size_t)-1 - (ALLOC_EXTRA + SBRK_EXTRA + MALLOC_ALIGNMENT + 8192))
+	{
+		errno = ENOMEM;
+		return NULL;
+	}
+
 	/* add a mem_chunk to required size and round up */
 	n = ALLOC_EXTRA + ((n + MALLOC_ALIGNMENT - 1) & ~(MALLOC_ALIGNMENT - 1));
 

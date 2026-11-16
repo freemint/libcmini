@@ -5,6 +5,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 #include "mallint.h"
 
 #ifdef __GNUC__
@@ -15,6 +16,13 @@ void *calloc(size_t n, size_t sz)
 {
 	void *r;
 	size_t total;
+
+	/* n * sz must not overflow, otherwise a too small block would be returned */
+	if (sz != 0 && n > (size_t)-1 / sz)
+	{
+		errno = ENOMEM;
+		return NULL;
+	}
 
 	total = n * sz;
 

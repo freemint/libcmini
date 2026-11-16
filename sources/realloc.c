@@ -39,6 +39,13 @@ void *realloc(void *r, size_t n)
 		return NULL;
 	}
 
+	/* reject sizes that would overflow when adding the management overhead below */
+	if (n > (size_t)-1 - (3 * ALLOC_EXTRA + MALLOC_ALIGNMENT))
+	{
+		__set_errno(ENOMEM);
+		return NULL;
+	}
+
 	sz = ALLOC_EXTRA + ((n + MALLOC_ALIGNMENT - 1) & ~(MALLOC_ALIGNMENT - 1));
 
 	if (p->size > (sz + 2 * ALLOC_EXTRA))
