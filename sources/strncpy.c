@@ -9,14 +9,17 @@
 
 char *strncpy(char *dst, const char *src, size_t max)
 {
-	char *dscan;
-	long count;
+	char *dscan = dst;
 
-	dscan = dst;
-	count = max;
-	while (--count >= 0 && (*dscan++ = *src++) != '\0')
-		continue;
-	while (--count >= 0)
+	/* size_t counter: max may be larger than LONG_MAX, e.g. SIZE_MAX */
+	while (max > 0) {
+		--max;
+		if ((*dscan++ = *src++) == '\0')
+			break;
+	}
+	while (max > 0) {
+		--max;
 		*dscan++ = '\0';
+	}
 	return dst;
 }
