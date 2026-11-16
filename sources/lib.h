@@ -41,6 +41,9 @@ int doscan(int (*getchar_func)(void*), int (*ungetchar_func)(int, void*), void* 
 int __addchar(int c, void *stream);
 int unx2dos(const char *unx, char *dos);
 int dos2unx(const char *dos, char *unx);
+/* flags returned in *sign by __strtoul_internal() and __strtoull_internal() */
+#define STRTOUL_NEGATIVE 1	/* a minus sign was found */
+#define STRTOUL_OVERFLOW 2	/* the value did not fit, ULONG_MAX/ULLONG_MAX is returned */
 unsigned long __strtoul_internal(const char *nptr, char **endptr, int base, int *sign);
 unsigned long long __strtoull_internal(const char *nptr, char **endptr, int base, int *sign);
 void _acc_main(void);
