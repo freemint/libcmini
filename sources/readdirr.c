@@ -21,15 +21,29 @@
    writing or compiling portable code.  */
 int readdir_r(DIR *dirp, struct dirent *entry, struct dirent **result)
 {
-    if (result == NULL || *result == NULL || entry == NULL)
+    struct dirent *d;
+    int saved_errno = errno;
+
+    if (result == NULL || entry == NULL)
+        return EINVAL;
+
+    *result = NULL;
+
+    /* readdir() only sets errno on errors, not at the end of the directory */
+    __set_errno(0);
+    d = readdir(dirp);
+
+    if (d == NULL)
     {
-        __set_errno(EBADF);
-        return -1;
+        int err = errno;
+
+        __set_errno(saved_errno);
+        /* end of directory: 0 with *result == NULL, otherwise the error number */
+        return err;
     }
-    *result = readdir(dirp);
-    if (*result == NULL)
-        return -1;
-    
-    *entry = **result;
+
+    __set_errno(saved_errno);
+    *entry = *d;
+    *result = entry;
     return 0;
 }
