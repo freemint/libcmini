@@ -142,7 +142,12 @@ static int _open_v(const char *_filename, int iomode, va_list argp)
 
 		if (S_ISDIR(sb.st_mode))
 		{
-			__set_errno(EISDIR);
+			if ((iomode & O_ACCMODE) != O_RDONLY)
+			{
+				/* directories can't be opened for writing */
+				__set_errno(EISDIR);
+				return -1;
+			}
 		} else
 		{
             if (iomode & O_DIRECTORY)
@@ -241,6 +246,7 @@ int open(const char *filename, int access, ...)
 
     va_start(args, access);
     retval = _open_v(filename, access, args);
+    va_end(args);
 
     return retval;
 }
