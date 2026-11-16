@@ -34,22 +34,22 @@ ftimtotm(struct ftime* f)
 }
 
 
-/* year range is from 1980 to 2108, so no century can occur which is not a leap year */
 #define is_leap(y)  ((y) % 4 == 0 && ((y) % 100 != 0 || (y) % 400 == 0))
-/*
-#define is_leap(y)  ((y) % 4 == 0)
-*/
+
+/* number of leap years from year 1 up to and including year y */
+#define leap_years_until(y)  ((y) / 4 - (y) / 100 + (y) / 400)
 
 
-int
+static int
 get_yearday(const struct tm* tm)
 {
-	extern const long _month_days[]; /* defined in gmtime.c */
+	extern const int _month_days[]; /* defined in gmtime.c */
 	register int m;
 	const int leap_year = is_leap(1900 + tm->tm_year);
 	int yday;
 
-	yday = tm->tm_mday;
+	/* tm_yday counts from 0 */
+	yday = tm->tm_mday - 1;
 
 	for (m = 0; m < tm->tm_mon; ++m) {
 		yday += _month_days[m];
@@ -63,24 +63,16 @@ get_yearday(const struct tm* tm)
 }
 
 
-int
+static int
 get_weekday(const struct tm* tm)
 {
-	// Caution: This function relies on tm->tm_yday, so make sure to set that first!
+	/* Caution: This function relies on tm->tm_yday, so make sure to set that first! */
 
-	int full_years;
-	int leap_years;
-	int days;
+	const int year = 1900 + tm->tm_year;
+	long days;
 
-	full_years = tm->tm_year - 70;
-	leap_years = (full_years - 2) / 4;
+	/* days since Thursday, January 1st 1970 */
+	days = 365L * (year - 1970) + (leap_years_until(year - 1) - leap_years_until(1969)) + tm->tm_yday;
 
-	if (tm->tm_year > 200) {
-		// 2100 is not a leap year!
-		--leap_years;
-	}
-
-	days = 365 * full_years + leap_years + tm->tm_yday - 1;
-
-	return (4 + days) % 7;
+	return (int)((4 + days) % 7);
 }
