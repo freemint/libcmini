@@ -10,17 +10,29 @@ char *itoa(int value, char *buffer, int radix)
 {
 	char *p;
 	int neg = 0;
+	unsigned long uvalue;
 	char tmpbuf[8 * sizeof(long) + 2];
 	short i = 0;
+
+	if (radix < 2 || radix > 16)
+	{
+		/* __itoa_numstr only has 16 digits */
+		*buffer = '\0';
+		return buffer;
+	}
 
 	if (value < 0)
 	{
 		neg = 1;
-		value = -value;
+		/* unsigned negation also works for INT_MIN/LONG_MIN */
+		uvalue = -(unsigned long)value;
+	} else
+	{
+		uvalue = value;
 	}
 	do {
-		tmpbuf[i++] = __itoa_numstr[value % radix];
-	} while ((value /= radix) != 0);
+		tmpbuf[i++] = __itoa_numstr[uvalue % radix];
+	} while ((uvalue /= radix) != 0);
 
 	if (neg)
 		tmpbuf[i++] = '-';

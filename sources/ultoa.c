@@ -9,6 +9,13 @@ char *ultoa(unsigned long value, char *buffer, int radix)
 	short i = 0;
 	char tmpbuf[8 * sizeof(long) + 2];
 
+	if (radix < 2 || radix > 16)
+	{
+		/* __itoa_numstr only has 16 digits */
+		*buffer = '\0';
+		return buffer;
+	}
+
 	do {
 		tmpbuf[i++] = __itoa_numstr[value % radix];
 	} while ((value /= radix) != 0);
