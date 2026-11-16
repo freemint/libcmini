@@ -39,7 +39,8 @@ gmtime(const time_t* timep)
     seconds = t % 86400L;
 
     if (neg) {
-        tm.tm_wday = (Wednesday + days) % Weekdays;
+        /* days are counted backwards from Wednesday, December 31st 1969 */
+        tm.tm_wday = (int)((Wednesday + Weekdays - days % Weekdays) % Weekdays);
         tm.tm_year = 1969;
         seconds    = 86399L - seconds;
     } else {
@@ -56,7 +57,7 @@ gmtime(const time_t* timep)
                 break;
             }
         } else {
-            if (yeardays >= days) {
+            if (yeardays > days) {
                 tm.tm_yday = days;
                 break;
             }
