@@ -70,8 +70,26 @@
 #endif
 
 
-#define ISSPACE(c)  (((c) == ' ') || ((c) == '\t') || ((c == '\n')) || ((c) == '\r') || ((c) == '\v'))
+#define ISSPACE(c)  (((c) == ' ') || ((c) == '\t') || ((c) == '\n') || ((c) == '\r') || ((c) == '\v') || ((c) == '\f'))
 #define ISDIGIT(c)  ((c) >= '0' && (c) <= '9')
+#define TOLOWER(c)  (((c) >= 'A' && (c) <= 'Z') ? (c) + ('a' - 'A') : (c))
+
+#ifndef STRTOD_MATCH_WORD
+#define STRTOD_MATCH_WORD
+/* return the length of word if p starts with it (ignoring case), else 0 */
+static int match_word(const char *p, const char *word)
+{
+    int len = 0;
+
+    while (word[len] != '\0') {
+        if (TOLOWER((unsigned char)p[len]) != word[len]) {
+            return 0;
+        }
+        ++len;
+    }
+    return len;
+}
+#endif
 
 
 #ifndef FLOAT
@@ -161,6 +179,23 @@ STRTOF(const char* string, char** endPtr)
     sign = FALSE;
     }
 
+#ifdef __GNUC__
+    /*
+     * "inf", "infinity" and "nan" (ignoring case)
+     */
+
+    if (match_word(p, "inf")) {
+        p += match_word(p, "infinity") ? 8 : 3;
+        fraction = __builtin_inf();
+        goto done;
+    }
+    if (match_word(p, "nan")) {
+        p += 3;
+        fraction = __builtin_nan("");
+        goto done;
+    }
+#endif
+
     /*
      * Count the number of digits in the mantissa (including the decimal
      * point), and also locate the decimal point.
@@ -247,11 +282,15 @@ STRTOF(const char* string, char** endPtr)
         expSign = FALSE;
     }
     if (!ISDIGIT((unsigned char)*p)) {
+        /* no exponent after all, but the mantissa still has to be scaled by fracExp */
         p = pExp;
-        goto done;
+        expSign = FALSE;
     }
     while (ISDIGIT((unsigned char)*p)) {
-        exp = exp * 10 + (*p - '0');
+        if (exp < 10 * maxExponent) {
+            /* don't let exp overflow, it is limited to maxExponent below anyway */
+            exp = exp * 10 + (*p - '0');
+        }
         p += 1;
     }
     }
@@ -275,8 +314,8 @@ STRTOF(const char* string, char** endPtr)
     expSign = FALSE;
     }
     if (exp > maxExponent) {
+    /* the result over- or underflows, which sets ERANGE below */
     exp = maxExponent;
-    errno = ERANGE;
     }
     dblExp = 1.0;
     for (d = powersOf10; exp != 0; exp >>= 1, d += 1) {
@@ -284,10 +323,17 @@ STRTOF(const char* string, char** endPtr)
         dblExp *= *d;
     }
     }
+    if (fraction != 0.0) {
     if (expSign) {
-    fraction /= dblExp;
+        fraction /= dblExp;
     } else {
-    fraction *= dblExp;
+        fraction *= dblExp;
+    }
+
+    if (fraction - fraction != 0.0 || fraction == 0.0) {
+        /* the non-zero mantissa overflowed to infinity or underflowed to 0 */
+        errno = ERANGE;
+    }
     }
 
 done:
