@@ -24,7 +24,7 @@ BUILD_CF=Y
 BUILD_FAST=$(shell if $(CC) -mfastcall -E - < /dev/null >/dev/null 2>&1; then echo Y; else echo N; fi)
 BUILD_SOFT_FLOAT=Y
 BUILD_SHORT=Y
-COMPILE_ELF=Y
+COMPILE_ELF=N
 STDIO_WITH_LONG_LONG=N
 STDIO_MAP_NEWLINE=Y
 
