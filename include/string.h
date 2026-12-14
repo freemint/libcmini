@@ -83,7 +83,7 @@ extern __inline __attribute__((__gnu_inline__)) size_t strlen(const char *scan)
 		" bne.s 1b"
 	: "+a"(scan)
 	:
-	: "cc");
+	: "cc" AND_MEMORY);
 	return scan - start - 1;
 }
 #endif
@@ -107,7 +107,7 @@ extern __inline __attribute__((__gnu_inline__)) int strcmp(const char *s1, const
 		" sub.l 	%[tmp],%[cmp]\n"
 	: [cmp]"=d"(cmp), [tmp]"=d"(tmp), [s1]"+a"(s1), [s2]"+a"(s2)
 	:
-	: "cc");
+	: "cc" AND_MEMORY);
 	return cmp;
 #else
 	unsigned long cmp;
@@ -126,7 +126,7 @@ extern __inline __attribute__((__gnu_inline__)) int strcmp(const char *s1, const
 		" sub.l 	%[tmp],%[cmp]\n"
 	: [cmp]"=d"(cmp), [tmp]"=d"(tmp), [s1]"+a"(s1), [s2]"+a"(s2)
 	:
-	: "cc");
+	: "cc" AND_MEMORY);
 	return cmp;
 #endif
 }
